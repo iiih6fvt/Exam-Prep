@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ExamPrep Mock & PYQ Studio — Hindi + English</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, "Noto Sans Devanagari", sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: var(--panel); padding: 14px 18px; border-radius: 14px; border: 1px solid var(--border); margin-bottom: 16px; }
+  h1 { margin: 0; font-size: 1.2rem; }
+  .sub { color: var(--muted); font-size: 0.85rem; }
+  .btn { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 13px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+  .btn.primary { background: var(--accent); color: #061320; border: none; }
+  .btn.green { background: var(--accent2); color: #052e16; border: none; }
+  .btn.danger { background: var(--danger); color: white; border: none; }
+  .btn.lang { background: #312e81; color: #e0e7ff; border: 1px solid #6366f1; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+  .col { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-top: 10px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; background: rgba(56,189,248,0.15); color: var(--accent); margin-right: 6px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; max-width: 540px; width: 100%; padding: 18px; max-height: 90vh; overflow-y: auto; }
+  input, select, textarea { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); margin: 6px 0 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .muted { color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="appTitle">ExamPrep Mock & PYQ Studio</h1>
+    <div class="sub" id="appSub">JEE Main • NDA • NEET • Free Notes • No Ads • Hindi & English</div>
+  </div>
+  <div class="row">
+    <button class="btn lang" id="langBtn" onclick="toggleLang()">भाषा: हिंदी / English</button>
+    <button class="btn" id="roleBtn" onclick="openPinModal()"></button>
+    <button class="btn primary" id="addQBtn" style="display:none" onclick="openQModal()"></button>
+    <button class="btn green" id="addNBtn" style="display:none" onclick="openNModal()"></button>
+  </div>
+</header>
+
+<div id="testBox" class="card" style="display:none; margin-bottom:16px; border-color: var(--accent);"></div>
+
+<div class="cols" id="columns"></div>
+
+<!-- PIN Modal -->
+<div class="modal-bg" id="pinModal">
+  <div class="modal">
+    <h3 id="pinTitle">Owner / Admin Mode PIN</h3>
+    <p class="muted" id="pinHint">Default PIN: 1234 (Unlock ke baad badal sakte hain)</p>
+    <input type="password" id="pinInput" placeholder="PIN darj karein / Enter PIN" />
+    <div class="row">
+      <button class="btn primary" id="unlockBtn" onclick="unlockOwner()">Unlock Owner Mode</button>
+      <button class="btn" id="lockBtn" onclick="lockOwner()">Lock to Student View</button>
+      <button class="btn" id="closePinBtn" onclick="closeModal('pinModal')">Close</button>
+    </div>
+    <hr style="border-color:var(--border); margin:14px 0" />
+    <div id="changePinBox" style="display:none">
+      <label class="muted" id="newPinLbl">Naya Owner PIN / New Owner PIN</label>
+      <input type="text" id="newPinInput" placeholder="e.g. 9876" />
+      <button class="btn green" id="savePinBtn" onclick="saveNewPin()">Save New PIN</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Question Modal (Hindi + English) -->
+<div class="modal-bg" id="qModal">
+  <div class="modal">
+    <h3 id="qModalTitle">Add Question / PYQ (Hindi + English)</h3>
+    <label class="muted">Exam</label>
+    <select id="qExam"><option>JEE Main</option><option>NDA</option><option>NEET</option></select>
+    <label class="muted">Type</label>
+    <select id="qType"><option value="PYQ">PYQ</option><option value="Mock Test">Mock Test</option></select>
+
+    <label class="muted">Question (Hindi) / प्रश्न (हिंदी में)</label>
+    <textarea id="qTextHi" rows="2" placeholder="हिंदी में प्रश्न लिखें..."></textarea>
+    <label class="muted">Question (English)</label>
+    <textarea id="qTextEn" rows="2" placeholder="Enter question in English..."></textarea>
+
+    <input id="qA" placeholder="Option A (Hindi / English)" />
+    <input id="qB" placeholder="Option B (Hindi / English)" />
+    <input id="qC" placeholder="Option C (Hindi / English)" />
+    <input id="qD" placeholder="Option D (Hindi / English)" />
+
+    <label class="muted">Correct Option (A / B / C / D)</label>
+    <select id="qAns"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+
+    <label class="muted">Explanation (Hindi) / व्याख्या (हिंदी में)</label>
+    <input id="qExpHi" placeholder="हिंदी में व्याख्या लिखें" />
+    <label class="muted">Explanation (English)</label>
+    <input id="qExpEn" placeholder="Short explanation in English" />
+
+    <div class="row">
+      <button class="btn primary" onclick="saveQuestion()">Save Question</button>
+      <button class="btn" onclick="closeModal('qModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Free Note Modal (Hindi + English) -->
+<div class="modal-bg" id="nModal">
+  <div class="modal">
+    <h3 id="nModalTitle">Add Free Study Note — Hindi + English</h3>
+    <label class="muted">Exam</label>
+    <select id="nExam"><option>JEE Main</option><option>NDA</option><option>NEET</option></select>
+
+    <label class="muted">Title (Hindi) / शीर्षक (हिंदी में)</label>
+    <input id="nTitleHi" placeholder="जैसे: गति के नियम शॉर्ट नोट्स" />
+    <label class="muted">Title (English)</label>
+    <input id="nTitleEn" placeholder="e.g. Laws of Motion Short Notes" />
+
+    <label class="muted">Summary / Content (Hindi)</label>
+    <textarea id="nBodyHi" rows="2" placeholder="हिंदी में नोट्स का सारांश लिखें..."></textarea>
+    <label class="muted">Summary / Content (English)</label>
+    <textarea id="nBodyEn" rows="2" placeholder="Enter note summary in English..."></textarea>
+
+    <div class="row">
+      <button class="btn green" onclick="saveNote()">Save Note</button>
+      <button class="btn" onclick="closeModal('nModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const EXAMS = [
+  { name: "JEE Main", pos: 4, neg: -1 },
+  { name: "NDA", pos: 2.5, neg: -0.83 },
+  { name: "NEET", pos: 4, neg: -1 }
+];
+
+const UI_TEXT = {
+  hi: {
+    title: "ExamPrep Mock & PYQ Studio (हिंदी + English)",
+    sub: "JEE Main • NDA • NEET • सभी नोट्स मुफ्त • बिना विज्ञापन • ओनर पिन लॉक",
+    langBtn: "भाषा: हिंदी (English में बदलें)",
+    ownerLocked: "स्टूडेंट व्यू (लॉक्ड)",
+    ownerUnlocked: "ओनर मोड अनलॉक (एडिट चालू)",
+    addQ: "+ सवाल / PYQ जोड़ें",
+    addN: "+ मुफ्त नोट जोड़ें",
+    startMock: "मॉक टेस्ट शुरू करें",
+    qsHeading: "सवाल और PYQs",
+    noQs: "अभी कोई सवाल नहीं जोड़ा गया है।",
+    notesHeading: "स्टडी नोट्स — सभी मुफ्त",
+    noNotes: "अभी कोई नोट नहीं जोड़ा गया है।",
+    free: "मुफ़्त (FREE)",
+    openNote: "नोट खोलें",
+    submitMock: "टेस्ट सबमिट करें और तुरंत नंबर देखें",
+    cancel: "रद्द करें",
+    deleteBtn: "हटाएं",
+    instantResult: "तुरंत परिणाम (Instant Score)",
+    score: "कुल अंक",
+    correct: "सही",
+    wrong: "गलत",
+    unattempted: "छोड़े गए"
+  },
+  en: {
+    title: "ExamPrep Mock & PYQ Studio (Hindi + English)",
+    sub: "JEE Main • NDA • NEET • All Notes Free • No Ads • Owner PIN Lock",
+    langBtn: "Language: English (हिंदी में बदलें)",
+    ownerLocked: "Student View (Locked)",
+    ownerUnlocked: "Owner Unlocked (Edit On)",
+    addQ: "+ Add Q / PYQ",
+    addN: "+ Add Free Note",
+    startMock: "Start Mock",
+    qsHeading: "Questions & PYQs",
+    noQs: "No questions added yet.",
+    notesHeading: "Study Notes — All Free",
+    noNotes: "No notes added yet.",
+    free: "FREE",
+    openNote: "Open Note",
+    submitMock: "Submit & Get Instant Score",
+    cancel: "Cancel",
+    deleteBtn: "Delete",
+    instantResult: "Instant Result",
+    score: "Score",
+    correct: "Correct",
+    wrong: "Wrong",
+    unattempted: "Unattempted"
+  }
+};
+
+const DEFAULT_DATA = {
+  pin: "1234",
+  lang: "hi",
+  questions: [
+    {
+      id: 1, exam: "JEE Main", type: "PYQ",
+      textHi: "विद्युत फ्लक्स का SI मात्रक क्या है?",
+      textEn: "SI unit of electric flux is:",
+      opts: ["N·m²/C", "N/C", "V/m", "T·m²"], ans: 0,
+      expHi: "Φ = E·A का मात्रक (N/C)·m² = N·m²/C होता है।",
+      expEn: "Φ = E·A has unit (N/C)·m² = N·m²/C."
+    },
+    {
+      id: 2, exam: "NDA", type: "PYQ",
+      textHi: "किस नदी को 'दक्षिण गंगा' कहा जाता है?",
+      textEn: "Which river is known as Dakshin Ganga?",
+      opts: ["गोदावरी / Godavari", "कावेरी / Kaveri", "नर्मदा / Narmada", "ताप्ती / Tapti"], ans: 0,
+      expHi: "गोदावरी को सामान्यतः दक्षिण गंगा कहा जाता है।",
+      expEn: "Godavari is widely referred to as Dakshin Ganga."
+    },
+    {
+      id: 3, exam: "NEET", type: "Mock Test",
+      textHi: "कोशिका का पावरहाउस (Powerhouse) किसे कहते हैं?",
+      textEn: "Powerhouse of the cell is:",
+      opts: ["राइबोसोम / Ribosome", "माइटोकॉन्ड्रिया / Mitochondria", "गॉल्जी काय / Golgi body", "लाइसोसोम / Lysosome"], ans: 1,
+      expHi: "माइटोकॉन्ड्रिया श्वसन द्वारा ATP ऊर्जा बनाता है।",
+      expEn: "Mitochondria generate ATP via cellular respiration."
+    }
+  ],
+  notes: [
+    {
+      id: 1, exam: "JEE Main",
+      titleHi: "शुद्धगतिकी और गति के नियम — शॉर्ट नोट्स",
+      titleEn: "Kinematics & Laws of Motion Short Notes",
+      bodyHi: "v = u + at; s = ut + 1/2 at²; F = dp/dt। मुख्य सूत्र और ग्राफ नियम।",
+      bodyEn: "v = u + at; s = ut + 1/2 at²; F = dp/dt. Key formulas & graph rules."
+    },
+    {
+      id: 2, exam: "NDA",
+      titleHi: "भारतीय राजव्यवस्था और भूगोल कैप्सूल",
+      titleEn: "Indian Polity & Geography Capsule",
+      bodyHi: "NDA लिखित परीक्षा के लिए महत्वपूर्ण अनुच्छेद, नदियाँ और तथ्य।",
+      bodyEn: "High-yield revision notes for NDA Written Exam."
+    },
+    {
+      id: 3, exam: "NEET",
+      titleHi: "मानव शरीर क्रिया विज्ञान (Human Physiology) नोट्स",
+      titleEn: "Human Physiology High-Yield Summary",
+      bodyHi: "NCERT के मुख्य बिंदु, चक्र और अपवाद एक जगह।",
+      bodyEn: "Key NCERT points, cycles, and exceptions."
+    }
+  ]
+};
+
+const STORAGE_KEY = "examprep_free_v2";
+const previousState = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem("examprep_ps_bilingual_v1") || "null");
+let state = previousState || DEFAULT_DATA;
+state.notes = (state.notes || []).map(({ price, ...note }) => note);
+let isOwner = false;
+persist();
+
+function t() { return UI_TEXT[state.lang] || UI_TEXT.hi; }
+function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+function toggleLang() {
+  state.lang = state.lang === "hi" ? "en" : "hi";
+  persist();
+  updateUI();
+}
+
+function updateUI() {
+  const tr = t();
+  document.getElementById("appTitle").textContent = tr.title;
+  document.getElementById("appSub").textContent = tr.sub;
+  document.getElementById("langBtn").textContent = tr.langBtn;
+  document.getElementById("roleBtn").textContent = isOwner ? tr.ownerUnlocked : tr.ownerLocked;
+  document.getElementById("addQBtn").textContent = tr.addQ;
+  document.getElementById("addNBtn").textContent = tr.addN;
+  document.getElementById("addQBtn").style.display = isOwner ? "inline-block" : "none";
+  document.getElementById("addNBtn").style.display = isOwner ? "inline-block" : "none";
+  document.getElementById("changePinBox").style.display = isOwner ? "block" : "none";
+  render();
+}
+
+function openPinModal() { document.getElementById("pinModal").style.display = "flex"; }
+function openQModal() { document.getElementById("qModal").style.display = "flex"; }
+function openNModal() { document.getElementById("nModal").style.display = "flex"; }
+function closeModal(id) { document.getElementById(id).style.display = "none"; }
+
+function unlockOwner() {
+  if (document.getElementById("pinInput").value === state.pin) {
+    isOwner = true;
+    document.getElementById("pinInput").value = "";
+    closeModal("pinModal");
+    updateUI();
+  } else {
+    alert(state.lang === "hi" ? "गलत PIN!" : "Wrong PIN!");
+  }
+}
+
+function lockOwner() {
+  isOwner = false;
+  closeModal("pinModal");
+  updateUI();
+}
+
+function saveNewPin() {
+  const val = document.getElementById("newPinInput").value.trim();
+  if (val.length < 4) return alert(state.lang === "hi" ? "कम से कम 4 अक्षर/अंक डालें" : "Use at least 4 characters");
+  state.pin = val;
+  document.getElementById("newPinInput").value = "";
+  persist();
+  alert(state.lang === "hi" ? "नया Owner PIN सेव हो गया!" : "Owner PIN updated!");
+}
+
+function saveQuestion() {
+  const textHi = document.getElementById("qTextHi").value.trim();
+  const textEn = document.getElementById("qTextEn").value.trim();
+  const opts = [qA.value, qB.value, qC.value, qD.value].map(s => s.trim());
+  if ((!textHi && !textEn) || opts.some(o => !o)) {
+    return alert(state.lang === "hi" ? "कृपया सवाल (हिंदी या English) और सभी 4 विकल्प भरें" : "Fill question (Hindi or English) and all 4 options");
+  }
+  state.questions.push({
+    id: Date.now(),
+    exam: document.getElementById("qExam").value,
+    type: document.getElementById("qType").value,
+    textHi: textHi || textEn,
+    textEn: textEn || textHi,
+    opts,
+    ans: Number(document.getElementById("qAns").value),
+    expHi: document.getElementById("qExpHi").value.trim() || document.getElementById("qExpEn").value.trim() || "अवधारणा दोहराएं।",
+    expEn: document.getElementById("qExpEn").value.trim() || document.getElementById("qExpHi").value.trim() || "Review concept."
+  });
+  persist();
+  closeModal("qModal");
+  render();
+}
+
+function deleteQuestion(id) {
+  if (!isOwner) return;
+  state.questions = state.questions.filter(q => q.id !== id);
+  persist();
+  render();
+}
+
+function saveNote() {
+  const titleHi = document.getElementById("nTitleHi").value.trim();
+  const titleEn = document.getElementById("nTitleEn").value.trim();
+  const bodyHi = document.getElementById("nBodyHi").value.trim();
+  const bodyEn = document.getElementById("nBodyEn").value.trim();
+  if ((!titleHi && !titleEn) || (!bodyHi && !bodyEn)) {
+    return alert(state.lang === "hi" ? "कृपया शीर्षक और नोट का विवरण भरें" : "Enter title and content");
+  }
+  state.notes.push({
+    id: Date.now(),
+    exam: document.getElementById("nExam").value,
+    titleHi: titleHi || titleEn,
+    titleEn: titleEn || titleHi,
+    bodyHi: bodyHi || bodyEn,
+    bodyEn: bodyEn || bodyHi
+  });
+  persist();
+  closeModal("nModal");
+  render();
+}
+
+function deleteNote(id) {
+  if (!isOwner) return;
+  state.notes = state.notes.filter(n => n.id !== id);
+  persist();
+  render();
+}
+
+function qTitle(q) { return state.lang === "hi" ? (q.textHi || q.textEn) : (q.textEn || q.textHi); }
+function qExp(q) { return state.lang === "hi" ? (q.expHi || q.expEn) : (q.expEn || q.expHi); }
+function nTitle(n) { return state.lang === "hi" ? (n.titleHi || n.titleEn) : (n.titleEn || n.titleHi); }
+function nBody(n) { return state.lang === "hi" ? (n.bodyHi || n.bodyEn) : (n.bodyEn || n.bodyHi); }
+
+function startMock(examName) {
+  const tr = t();
+  const qs = state.questions.filter(q => q.exam === examName);
+  if (!qs.length) return alert(examName + " — " + tr.noQs);
+  const box = document.getElementById("testBox");
+  box.style.display = "block";
+  box.dataset.exam = examName;
+  box.innerHTML = `<h3>${examName} — Mock Test</h3>` + qs.map((q, idx) => `
+    <div class="card">
+      <div><strong>Q${idx + 1}.</strong> ${qTitle(q)}</div>
+      ${q.opts.map((o, i) => `
+        <label style="display:block; margin-top:6px; cursor:pointer;">
+          <input type="radio" name="mock_q_${q.id}" value="${i}" style="width:auto; margin-right:6px;" /> ${o}
+        </label>
+      `).join("")}
+    </div>
+  `).join("") + `
+    <div class="row" style="margin-top:12px;">
+      <button class="btn primary" onclick="submitMock()">${tr.submitMock}</button>
+      <button class="btn" onclick="document.getElementById('testBox').style.display='none'">${tr.cancel}</button>
+    </div>
+    <div id="mockResult" style="margin-top:12px;"></div>
+  `;
+  box.scrollIntoView({ behavior: "smooth" });
+}
+
+function submitMock() {
+  const tr = t();
+  const examName = document.getElementById("testBox").dataset.exam;
+  const cfg = EXAMS.find(e => e.name === examName);
+  const qs = state.questions.filter(q => q.exam === examName);
+  let score = 0, correct = 0, wrong = 0, unattempted = 0;
+  let reviewHtml = "";
+
+  qs.forEach((q, idx) => {
+    const chosen = document.querySelector(`input[name="mock_q_${q.id}"]:checked`);
+    if (!chosen) {
+      unattempted++;
+      reviewHtml += `<div class="card"><strong>Q${idx + 1} (${tr.unattempted}):</strong> ${q.opts[q.ans]} — <span class="muted">${qExp(q)}</span></div>`;
+    } else if (Number(chosen.value) === q.ans) {
+      correct++;
+      score += cfg.pos;
+      reviewHtml += `<div class="card" style="border-color:var(--accent2)"><strong>Q${idx + 1} (+${cfg.pos}):</strong> ${q.opts[q.ans]} — <span class="muted">${qExp(q)}</span></div>`;
+    } else {
+      wrong++;
+      score += cfg.neg;
+      reviewHtml += `<div class="card" style="border-color:var(--danger)"><strong>Q${idx + 1} (${cfg.neg}):</strong> ${q.opts[Number(chosen.value)]} | <strong>Ans:</strong> ${q.opts[q.ans]} — <span class="muted">${qExp(q)}</span></div>`;
+    }
+  });
+
+  document.getElementById("mockResult").innerHTML = `
+    <div class="card" style="background:#0f172a">
+      <h4>${tr.instantResult} — ${examName}</h4>
+      <p><strong>${tr.score}:</strong> ${Number(score.toFixed(2))} | <strong>${tr.correct}:</strong> ${correct} | <strong>${tr.wrong}:</strong> ${wrong} | <strong>${tr.unattempted}:</strong> ${unattempted}</p>
+    </div>
+    ${reviewHtml}
+  `;
+}
+
+function toggleNoteAccess(noteId) {
+  const note = state.notes.find(n => n.id === noteId);
+  if (!note) return;
+  alert(nTitle(note) + "\n\n" + nBody(note));
+}
+
+function render() {
+  const tr = t();
+  const wrap = document.getElementById("columns");
+  wrap.innerHTML = EXAMS.map(ex => {
+    const qs = state.questions.filter(q => q.exam === ex.name);
+    const ns = state.notes.filter(n => n.exam === ex.name);
+    return `
+      <div class="col">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <h2 style="margin:0">${ex.name}</h2>
+            <div class="muted">+${ex.pos} / ${ex.neg} • ${qs.length} Qs</div>
+          </div>
+          <button class="btn primary" onclick="startMock('${ex.name}')">${tr.startMock}</button>
+        </div>
+
+        <h4 style="margin:14px 0 6px;">${tr.qsHeading}</h4>
+        ${qs.map(q => `
+          <div class="card">
+            <span class="badge">${q.type}</span>
+            <span>${qTitle(q)}</span>
+            ${isOwner ? `<div style="margin-top:8px;"><button class="btn danger" onclick="deleteQuestion(${q.id})">${tr.deleteBtn}</button></div>` : ""}
+          </div>
+        `).join("") || `<p class="muted">${tr.noQs}</p>`}
+
+        <h4 style="margin:14px 0 6px;">${tr.notesHeading}</h4>
+        ${ns.map(n => `
+            <div class="card">
+              <div class="row" style="justify-content:space-between;">
+                <strong>${nTitle(n)}</strong>
+                <span class="badge">${tr.free}</span>
+              </div>
+              <p class="muted">${nBody(n)}</p>
+              <div class="row">
+                <button class="btn" onclick="toggleNoteAccess(${n.id})">${tr.openNote}</button>
+                ${isOwner ? `<button class="btn danger" onclick="deleteNote(${n.id})">${tr.deleteBtn}</button>` : ""}
+              </div>
+            </div>
+          `).join("") || `<p class="muted">${tr.noNotes}</p>`}
+      </div>
+    `;
+  }).join("");
+}
+
+updateUI();
+</script>
+</body>
+</html>
